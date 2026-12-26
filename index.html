@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planner da Didi</title>
 <meta name="claude:search" content="Aplicativo pessoal de rotina para celular. A pessoa faz check-in na academia, registra as refeições do dia, organiza tarefas em um planner pessoal com visual roxo, rosa e preto, diário, semanal e mensal e acompanha metas do ano e do mês separadas por área, como financeiro, trabalho, faculdade e saúde. Tem cinco abas na barra de baixo, calendário de treinos e listas com caixas de marcar. Também serve como agenda, diário alimentar e rastreador de hábitos.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D1325">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Planner Didi">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
@@ -63,6 +71,9 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #robar{margin:0;padding:8px 16px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
 .ro form.add,.ro .del,.ro .undo,.ro .selday .btn,.ro .selday .chips,.ro .ck-side .chips,.ro #cats .x{display:none}
 .ro .chk,.ro .stamp.go,.ro #cats .chip{pointer-events:none}
+.inst{display:none}
+.can-install .inst{display:flex}
+#auth .inst{align-self:stretch;justify-content:center;align-items:center}
 .band{height:8px;flex:none;background:repeating-linear-gradient(90deg,var(--pink) 0 12px,var(--night) 12px 24px)}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .pet{width:96px;height:88px;object-fit:contain;display:block}
@@ -243,6 +254,7 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
       <button class="btn" id="auth-go" type="submit">Entrar</button>
     </form>
     <div class="alt"><button type="button" id="auth-swap">É meu primeiro acesso</button></div>
+    <button type="button" class="btn quiet inst" data-install>Instalar o aplicativo</button>
   </section>
   <main id="main"></main>
   <nav class="tabs" aria-label="Seções">
@@ -546,6 +558,7 @@ const V = {
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
         <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>
+        <section class="blk inst"><h2>Aplicativo</h2><p class="hint">Instale o planner na tela inicial para abrir como um aplicativo.</p><div class="row"><button class="btn" data-install>Instalar o aplicativo</button></div></section>
         <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Toque na gatinha, em qualquer tela, para trocar por uma imagem do seu celular. Ela aparece no topo das abas e acompanha a sua conta em todos os aparelhos.</p>
           <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
     },
@@ -735,6 +748,20 @@ main.addEventListener('submit', e => {
 });
 function route() { const h = location.hash.slice(1); const tab = TABS.includes(h) ? h : 'hoje'; const changed = tab !== ui.tab; ui.tab = tab; render(changed); }
 addEventListener('hashchange', route);
+
+// ---------- aplicativo instalável (só fora do Claude, no site) ----------
+if (!window.claude && location.protocol === 'https:' || location.hostname === 'localhost') {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let ask = null;
+  const app = document.getElementById('app');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; app.classList.add('can-install'); });
+  addEventListener('appinstalled', () => { ask = null; app.classList.remove('can-install'); });
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-install]') || !ask) return;
+    ask.prompt(); try { await ask.userChoice; } catch {}
+    ask = null; app.classList.remove('can-install');
+  });
+}
 
 // ---------- início ----------
 function start(saved) {
