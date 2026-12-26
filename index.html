@@ -433,6 +433,7 @@ async function firebaseMode() {
         if (f && f.img !== (l || '')) { try { f.img ? localStorage.setItem(STK, f.img) : localStorage.removeItem(STK); } catch {} loginPet(); }
         else if (!f && l && !sentPet && S.view === S.me) { sentPet = true; if (l.length <= 230000) mutate('fig', d => { d.img = l; }); }
       }
+      if (S.view === S.me && sure[S.me]) { const r = sticker(); try { r ? localStorage.setItem(STK + '-login', r) : localStorage.removeItem(STK + '-login'); } catch {} loginPet(); }
     }, () => { bad[w] = true; sync(); fill(); }));
     sync(); render(true);
   });
@@ -491,9 +492,14 @@ const MASCOT = `<svg class="pet" viewBox="0 0 120 110" role="img" aria-label="Ga
 function sticker(login) {
   let l = null; try { l = localStorage.getItem(STK); } catch {}
   const f = S.docs.get('fig'), c = f ? f.img : undefined;
-  if (login) return l;
-  if (S.me && S.view !== S.me) return c || null;
-  return c === undefined ? l : c;
+  if (login) { let k = null; try { k = localStorage.getItem(STK + '-login'); } catch {} return k || l; }
+  if (!S.me) return c === undefined ? l : c;
+  // Com login: vale a figurinha de quem é o planner; quem ainda não escolheu usa a do outro, para não sobrar gato.
+  const of = w => { const d = DB[w].get('fig'); return d ? d.img : undefined; };
+  const other = Object.keys(PEOPLE).find(w => w !== S.view), mine = of(S.view);
+  if (mine) return mine;
+  if (mine === '' && S.view === S.me) return null; // escolheu a gatinha de propósito
+  return of(other) || (S.view === S.me ? l : of(S.me)) || null;
 }
 const loginPet = () => { document.getElementById('auth-pet').innerHTML = petHTML(true); };
 let lastPet = '';
