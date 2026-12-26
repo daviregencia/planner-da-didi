@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu ritmo</title>
+<meta name="claude:search" content="Aplicativo pessoal de rotina para celular. A pessoa faz check-in na academia, registra as refeições do dia, organiza tarefas em um planner diário, semanal e mensal e acompanha metas do ano e do mês separadas por área, como financeiro, trabalho, faculdade e saúde. Tem cinco abas na barra de baixo, calendário de treinos e listas com caixas de marcar. Também serve como agenda, diário alimentar e rastreador de hábitos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: uma coluna de celular (máx. 480px), cabeçalho fino, conteúdo que rola, barra de abas embaixo.
+   A ousadia fica no carimbo de check-in; o resto é papel de agenda, calmo. */
+:root{
+  --bg:#ECEFF3; --surface:#FFFFFF; --ink:#131A2A; --muted:#5A6477; --line:#D6DBE3;
+  --accent:#2743F5; --accent-ink:#FFFFFF; --soft:#E3E8FF; --mark:#FFD23F; --ok:#17895A; --danger:#C2362C;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D111A; --surface:#161C29; --ink:#EEF1F7; --muted:#9AA4B7; --line:#2A3346;
+    --accent:#8394FF; --accent-ink:#0B1020; --soft:#1F2850; --mark:#FFD23F; --ok:#49C690; --danger:#FF8478;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D111A; --surface:#161C29; --ink:#EEF1F7; --muted:#9AA4B7; --line:#2A3346;
+  --accent:#8394FF; --accent-ink:#0B1020; --soft:#1F2850; --mark:#FFD23F; --ok:#49C690; --danger:#FF8478;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+#auth{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px;overflow-y:auto}
+#auth[hidden]{display:none}
+#auth .brand{font-size:26px;margin:0}
+#auth form{display:flex;flex-direction:column;gap:12px}
+#auth label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+#auth input{height:50px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;font-size:16px;color:var(--ink)}
+#auth .btn{align-self:stretch;height:52px;font-size:16px}
+#auth .btn:disabled{opacity:.6}
+#auth-msg{margin:0;min-height:20px;font-size:14px;color:var(--danger)}
+#auth-msg.ok{color:var(--ok)}
+.alt{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.alt button{color:var(--accent);font-weight:600;font-size:14px;padding:8px 0}
+#out{font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:10px;height:32px;padding:0 10px}
+#out[hidden]{display:none}
+
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{font:800 20px/1 var(--display);letter-spacing:-.02em;margin-right:auto}
+.brand i{font-style:normal;color:var(--accent)}
+#status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+#status[data-s="cloud"]::before{background:var(--ok)}
+#status[data-s="local"]::before{background:var(--mark)}
+#status[data-s="error"]::before{background:var(--danger)}
+
+main{flex:1;overflow-y:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+h1{margin:2px 0 0;font:800 34px/1.02 var(--display);letter-spacing:-.03em;text-wrap:balance}
+h2{margin:0 0 8px;font:700 18px/1.2 var(--display);letter-spacing:-.01em}
+h3{margin:0;font:600 14px/1.2 var(--body)}
+.blk{display:flex;flex-direction:column}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.link{align-self:flex-start;margin-top:10px;color:var(--accent);font-weight:600;font-size:14px;text-decoration:none;padding:6px 0}
+.hint{color:var(--muted);font-size:14px;margin:0}
+
+/* Check-in */
+.ck{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
+.stamp{width:132px;height:132px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-family:var(--display)}
+.stamp.go{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 6px var(--soft)}
+.stamp.go b{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.stamp.go span{font:500 12px var(--body);opacity:.9}
+.stamp.go:active{transform:scale(.96)}
+.stamp.ok{color:var(--ok);border:3px solid var(--ok);outline:1.5px dashed var(--ok);outline-offset:-10px;transform:rotate(-9deg);animation:stamp .35s cubic-bezier(.2,1.4,.4,1)}
+.stamp.ok b{font-size:17px;font-weight:800;line-height:1.05;text-transform:uppercase;letter-spacing:.04em}
+.stamp.ok span{font:600 13px var(--body);font-variant-numeric:tabular-nums}
+@keyframes stamp{from{transform:rotate(-9deg) scale(1.5);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.stamp.ok{animation:none}}
+.ck-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:500;background:var(--surface)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.undo{align-self:flex-start;color:var(--muted);font-size:13px;text-decoration:underline;padding:6px 0}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.strip div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+.strip u{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);text-decoration:none}
+.strip .on u{background:var(--ok);border-color:var(--ok)}
+.strip .now{color:var(--ink)}
+.strip .now u{box-shadow:0 0 0 3px var(--mark)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.stat b{display:block;font:800 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.mini{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.mini b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* Listas */
+.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.list li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;min-height:48px;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .empty{color:var(--muted);font-size:14px;padding-left:14px}
+.chk{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center}
+.chk[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.chk[aria-checked="true"]::after{content:"";width:11px;height:6px;border:solid var(--surface);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translateY(-1px)}
+.txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.done .txt{color:var(--muted);text-decoration:line-through}
+.time{font-weight:600;font-variant-numeric:tabular-nums;margin-right:8px;color:var(--accent)}
+.when{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.del{flex:none;width:40px;height:40px;color:var(--muted);font-size:20px;line-height:1;border-radius:10px}
+.del:hover{color:var(--danger)}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.extras{flex:1 1 100%;display:flex;gap:8px}
+.extras select{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0 10px;font:inherit;font-size:15px}
+.extras input[type=time]{height:42px}
+.cat{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;color:var(--accent);background:var(--soft);border-radius:999px;padding:1px 8px;vertical-align:middle;text-decoration:none}
+.groups{display:flex;flex-direction:column;gap:14px}
+.grp h3{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font:700 15px/1.2 var(--display)}
+.grp h3 small{font:500 12px var(--body);color:var(--muted);font-variant-numeric:tabular-nums}
+.chip.fixed{cursor:default}
+.chip .x{margin-left:6px;color:var(--muted);font-size:15px;line-height:1}
+.add input{min-width:0;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;font-size:16px}
+.add input[type=text]{flex:1}
+.add input[type=time]{flex:none;width:104px}
+.add input::placeholder{color:var(--muted)}
+.add button{flex:none;width:46px;height:46px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:24px;line-height:1}
+
+/* Navegação por data e alternadores */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{height:38px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.dnav{display:flex;align-items:center;gap:6px}
+.dnav strong{flex:1;text-align:center;font:700 18px/1.2 var(--display)}
+.dnav strong::first-letter,.cap::first-letter{text-transform:uppercase}
+.cap{display:inline-block}
+.dnav button{height:42px;min-width:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.dnav .now0{padding:0 12px;font-size:13px;font-weight:600}
+.head{display:flex;flex-direction:column;gap:10px}
+
+/* Calendário */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-bottom:2px}
+.cal button{aspect-ratio:1;border-radius:11px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.cal button.gym{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.cal button.now{box-shadow:0 0 0 3px var(--mark)}
+.cal button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.cal button:disabled{opacity:.4;cursor:default}
+.cal em{font:normal 600 10px/1 var(--body);color:var(--muted);display:flex;gap:3px;align-items:center;height:8px}
+.cal em i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.cal em s{width:6px;height:6px;border-radius:2px;background:var(--accent);text-decoration:none}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.legend s{width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.selday{display:flex;flex-direction:column;gap:10px}
+.btn{height:46px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;padding:0 16px;align-self:flex-start}
+.btn.quiet{background:none;border:1px solid var(--line);color:var(--ink)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;height:120px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bars i{width:100%;border-radius:5px 5px 2px 2px;background:var(--line);min-height:3px}
+.bars .has i{background:var(--ok)}
+.bars .cur{color:var(--ink);font-weight:600}
+
+/* Semana */
+.wday{display:flex;flex-direction:column;gap:6px}
+.wday>button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 0;font-weight:600}
+.wday>button small{font-weight:500;color:var(--muted);font-size:13px}
+.wday.now>button span{background:var(--mark);color:#131A2A;border-radius:6px;padding:0 6px}
+.tag{font-size:11px;font-weight:600;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 7px;text-transform:none}
+
+/* Refeições e metas */
+.slot{display:flex;flex-direction:column}
+.slot h2{font-size:16px}
+.sum{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.sum p{margin:0;font-size:14px;display:grid;grid-template-columns:118px 1fr;gap:8px}
+.sum p b{font-weight:600}
+.sum p span{color:var(--muted);overflow-wrap:anywhere}
+.sum p.has span{color:var(--ink)}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.prog .bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.rows{display:flex;flex-direction:column;gap:6px}
+.rows button{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:500}
+.rows button small{color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Abas */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current="page"]{color:var(--accent);background:var(--soft)}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <span class="brand">meu ritmo<i>.</i></span>
+    <span id="status" data-s="loading" role="status">Carregando…</span>
+    <button id="out" hidden>Sair</button>
+    <claude-share></claude-share>
+  </header>
+  <section id="auth" hidden aria-labelledby="auth-h">
+    <p class="brand">meu ritmo<i>.</i></p>
+    <h1 id="auth-h">Entre para ver sua rotina</h1>
+    <form id="auth-form">
+      <label for="auth-email">E-mail<input type="email" id="auth-email" autocomplete="username" required></label>
+      <label for="auth-pass">Senha<input type="password" id="auth-pass" autocomplete="current-password" minlength="6" required></label>
+      <p id="auth-msg" role="alert"></p>
+      <button class="btn" id="auth-go" type="submit">Entrar</button>
+    </form>
+    <div class="alt">
+      <button type="button" id="auth-swap">Ainda não tenho conta</button>
+      <button type="button" id="auth-reset">Esqueci minha senha</button>
+    </div>
+  </section>
+  <main id="main"></main>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#hoje" data-tab="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Hoje</a>
+    <a href="#planner" data-tab="planner"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Planner</a>
+    <a href="#academia" data-tab="academia"><svg viewBox="0 0 24 24"><path d="M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10"/></svg>Academia</a>
+    <a href="#refeicoes" data-tab="refeicoes"><svg viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-16 0ZM9 4c-1 1.5 1 2.5 0 4M13 4c-1 1.5 1 2.5 0 4"/></svg>Refeições</a>
+    <a href="#metas" data-tab="metas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Metas</a>
+  </nav>
+</div>
+<div id="toast" role="alert"></div>
+
+<script>
+// ---------- utilidades ----------
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const today = () => iso(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const monday = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+const addMonths = (m, n) => { const d = parse(m + '-01'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
+const fmt = (s, o) => new Intl.DateTimeFormat('pt-BR', o).format(parse(s));
+const hhmm = at => { const d = new Date(at); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const rid = () => Math.random().toString(36).slice(2, 10);
+const put = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+
+const TYPES = ['Musculação', 'Cardio', 'Funcional', 'Luta', 'Alongamento', 'Outro'];
+const SLOTS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['ceia', 'Ceia']];
+const CATS = ['Saúde', 'Financeiro', 'Trabalho', 'Faculdade', 'Pessoal'];
+const allCats = () => [...CATS, ...((get('cfg').cats || []).filter(c => !CATS.includes(c)))];
+const catOpts = cur => '<option value="">Sem área</option>' + allCats().map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+const DOW = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+const MES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+// ---------- dados ----------
+// Um documento por período: d-AAAA-MM-DD {gym, meals, tasks}, w-<segunda> {tasks},
+// m-AAAA-MM {tasks, goals}, y-AAAA {goals}. Ficam na área particular de quem usa.
+const LS = 'meu-ritmo-v1';
+const S = { docs: new Map(), mode: 'loading', canWrite: false, slow: false };
+const pending = new Set(), inflight = new Set();
+let col = null;
+const get = id => S.docs.get(id) || {};
+
+function mutate(id, fn) {
+  if (!S.canWrite) {
+    toast(S.mode === 'loading' ? 'Seus dados ainda estão carregando. Tente em instantes.' : 'Não foi possível salvar agora.');
+    return false;
+  }
+  const c = JSON.parse(JSON.stringify(get(id)));
+  fn(c);
+  for (const k of ['tasks', 'meals', 'goals', 'cats']) if (Array.isArray(c[k]) && !c[k].length) delete c[k];
+  if (!c.gym) delete c.gym;
+  if (Object.keys(c).length) S.docs.set(id, c); else S.docs.delete(id);
+  fill();
+  save(id);
+  return true;
+}
+
+function save(id) {
+  if (S.mode === 'local') {
+    try { localStorage.setItem(LS, JSON.stringify([...S.docs])); } catch { toast('Este navegador não deixou salvar.'); }
+    return;
+  }
+  pending.add(id);
+  if (inflight.has(id)) return;
+  inflight.add(id);
+  (async () => {
+    let retried = false;
+    while (pending.has(id)) {
+      pending.delete(id);
+      const d = S.docs.get(id);
+      try {
+        if (d) await col.doc(id).set(d); else await col.doc(id).delete();
+        retried = false;
+      } catch (e) {
+        if (e && e.code === 'unavailable' && !retried) {
+          retried = true; pending.add(id);
+          await new Promise(r => setTimeout(r, 600 + Math.random() * 800));
+          continue;
+        }
+        toast(e && e.code === 'quota_exceeded' ? 'O espaço de dados encheu. Apague registros antigos.' : 'Não salvou. Tente de novo.');
+        break;
+      }
+    }
+    inflight.delete(id);
+  })();
+}
+
+function localMode() {
+  S.mode = 'local'; S.canWrite = true;
+  try { const raw = localStorage.getItem(LS); if (raw) S.docs = new Map(JSON.parse(raw)); } catch {}
+  fill();
+}
+
+function applySnap(snap) {
+  const m = new Map();
+  snap.docs.forEach(d => m.set(d.id, d.data()));
+  for (const id of new Set([...pending, ...inflight])) { // mantém o que ainda está sendo salvo
+    const l = S.docs.get(id); if (l) m.set(id, l); else m.delete(id);
+  }
+  S.docs = m;
+  const sure = !snap.metadata.fromCache;
+  if (sure) { S.slow = false; S.mode = 'cloud'; S.canWrite = true; }
+  fill();
+  return sure;
+}
+
+// ---------- fora do Claude (GitHub Pages): login com e-mail e senha no Firebase ----------
+const FB = { apiKey: 'AIzaSyBNQRHiErN6J7BtGwAagQUX57c7A_ckCB4', authDomain: 'calendario-rotinas.firebaseapp.com', projectId: 'calendario-rotinas', appId: '1:1039090142426:web:8123a60e1f3352a7c8a9e3' };
+const AUTH_ERR = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Toque em "Já tenho conta".', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+  'auth/invalid-email': 'Esse e-mail não parece válido.', 'auth/missing-email': 'Digite seu e-mail primeiro.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/operation-not-allowed': 'O login por e-mail e senha ainda não foi ativado no servidor.', 'auth/network-request-failed': 'Sem conexão. Confira a internet e tente de novo.' };
+async function firebaseMode() {
+  const el = id => document.getElementById(id);
+  const box = el('auth'), msg = el('auth-msg'), go = el('auth-go'), out = el('out');
+  const say = (t, ok) => { msg.textContent = t; msg.classList.toggle('ok', !!ok); };
+  let signup = false;
+  box.hidden = false; go.disabled = true; say('Conectando…', true);
+  let AU, F, auth, fdb;
+  try {
+    const B = 'https://www.gstatic.com/firebasejs/10.14.1/';
+    let A; [A, AU, F] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]);
+    const app = A.initializeApp(FB, 'meu-ritmo');
+    auth = AU.getAuth(app); fdb = F.getFirestore(app);
+  } catch { say('Não foi possível conectar. Confira a internet e recarregue a página.'); return; }
+  el('auth-swap').onclick = () => { signup = !signup; say('');
+    el('auth-h').textContent = signup ? 'Crie sua conta' : 'Entre para ver sua rotina';
+    go.textContent = signup ? 'Criar conta' : 'Entrar';
+    el('auth-swap').textContent = signup ? 'Já tenho conta' : 'Ainda não tenho conta';
+    el('auth-pass').autocomplete = signup ? 'new-password' : 'current-password'; };
+  el('auth-reset').onclick = async () => {
+    try { await AU.sendPasswordResetEmail(auth, el('auth-email').value.trim()); say('Enviamos um link para trocar a senha. Veja seu e-mail.', true); }
+    catch (e) { say(AUTH_ERR[e.code] || 'Não foi possível enviar o link agora.'); } };
+  el('auth-form').addEventListener('submit', async e => {
+    e.preventDefault(); go.disabled = true; say('');
+    try { await (signup ? AU.createUserWithEmailAndPassword : AU.signInWithEmailAndPassword)(auth, el('auth-email').value.trim(), el('auth-pass').value); }
+    catch (err) { say(AUTH_ERR[err.code] || 'Não foi possível entrar agora. Tente de novo.'); }
+    go.disabled = false;
+  });
+  out.onclick = () => AU.signOut(auth);
+  let unsub = null, timer;
+  AU.onAuthStateChanged(auth, u => {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(timer); pending.clear();
+    S.docs = new Map(); S.canWrite = false; S.slow = false; S.mode = 'loading';
+    if (!u || u.isAnonymous) { box.hidden = false; out.hidden = true; go.disabled = false; say(''); el('auth-pass').value = ''; fill(); return; }
+    box.hidden = true; out.hidden = false;
+    const base = F.collection(fdb, 'ritmo', u.uid, 'docs');
+    col = { doc: id => ({ set: d => F.setDoc(F.doc(base, id), d), delete: () => F.deleteDoc(F.doc(base, id)) }) };
+    timer = setTimeout(() => { S.slow = true; status(); }, 10000);
+    unsub = F.onSnapshot(base, { includeMetadataChanges: true }, snap => { if (applySnap(snap)) clearTimeout(timer); },
+      () => { clearTimeout(timer); S.slow = false; S.mode = 'error'; S.canWrite = false; status(); });
+    fill();
+  });
+}
+
+async function connect() {
+  const c = window.claude;
+  if (!c || !c.use) return /^https?:$/.test(location.protocol) ? firebaseMode() : localMode();
+  const timer = setTimeout(() => { S.slow = true; status(); }, 10000);
+  let db = null, uid = null;
+  try {
+    const [d, user] = await Promise.all([c.use('db'), c.use('user')]);
+    db = d; uid = user ? await user.id() : null;
+  } catch {}
+  if (!db || !uid) { clearTimeout(timer); S.slow = false; return localMode(); }
+  col = db.collection('data/users/' + uid);
+  col.onSnapshot(snap => {
+    if (applySnap(snap)) clearTimeout(timer);
+  }, () => { clearTimeout(timer); S.slow = false; S.mode = 'error'; S.canWrite = false; status(); });
+}
+
+function status() {
+  const e = document.getElementById('status');
+  e.dataset.s = S.mode;
+  e.textContent = S.mode === 'cloud' ? 'Salvo na sua conta'
+    : S.mode === 'local' ? 'Salvo só neste aparelho'
+    : S.mode === 'error' ? 'Sem acesso aos dados'
+    : S.slow ? 'Ainda não deu para carregar' : 'Carregando…';
+}
+
+let toastT;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ---------- estado da tela ----------
+const TABS = ['hoje', 'planner', 'academia', 'refeicoes', 'metas'];
+const ui = { cat: '', tab: 'hoje', pmode: 'd', day: today(), mealDay: today(), gymMonth: today().slice(0, 7), gymSel: today(),
+  gymType: TYPES[0], gmode: 'y', goalYear: today() < '2027' ? '2027' : today().slice(0, 4), goalMonth: today() < '2027' ? '2027-01' : today().slice(0, 7) };
+
+// ---------- peças ----------
+function itemsHTML(id, field, empty, filter, noTag) {
+  let arr = (get(id)[field] || []).slice();
+  if (filter) arr = arr.filter(filter);
+  if (field === 'tasks') arr.sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  if (!arr.length) return `<li class="empty">${empty}</li>`;
+  return arr.map(t => `<li class="${t.done ? 'done' : ''}">
+    <button class="chk" role="checkbox" aria-checked="${!!t.done}" aria-label="Marcar como feito" data-act="toggle" data-doc="${id}" data-field="${field}" data-id="${esc(t.id)}"></button>
+    <span class="txt">${t.time ? `<span class="time">${esc(t.time)}</span>` : ''}${esc(t.txt)}${t.cat && !noTag ? `<span class="cat">${esc(t.cat)}</span>` : ''}</span>
+    <button class="del" aria-label="Apagar" data-act="del" data-doc="${id}" data-field="${field}" data-id="${esc(t.id)}">×</button></li>`).join('');
+}
+function formHTML(id, field, ph, o = {}) {
+  const key = `${id}-${field}${o.slot ? '-' + o.slot : ''}`;
+  return `<form class="add" data-doc="${id}" data-field="${field}"${o.slot ? ` data-slot="${o.slot}"` : ''}>
+    <input type="text" id="in-${key}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" maxlength="160">
+    <button type="submit" aria-label="Adicionar">+</button>
+    ${o.cat || o.time ? `<div class="extras">${o.cat ? `<select class="catsel" id="ct-${key}" aria-label="Área">${catOpts(ui.cat)}</select>` : ''}${o.time ? `<input type="time" id="tm-${key}" aria-label="Horário (opcional)">` : ''}</div>` : ''}</form>`;
+}
+const dnav = (label, showNow = true) => `<div class="dnav"><button data-act="nav" data-n="-1" aria-label="Anterior">‹</button><strong>${label}</strong><button data-act="nav" data-n="1" aria-label="Próximo">›</button>${showNow ? '<button class="now0" data-act="nav0">Hoje</button>' : ''}</div>`;
+const seg = (act, cur, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
+const progHTML = arr => { const n = arr.length, d = arr.filter(g => g.done).length;
+  return n ? `<div class="prog"><div class="bar"><i style="width:${Math.round(d / n * 100)}%"></i></div><span>${d} de ${n} concluída${n > 1 ? 's' : ''}</span></div>` : ''; };
+function gymCount(pred) { let n = 0; for (const [id, d] of S.docs) if (id[0] === 'd' && d.gym && pred(id.slice(2))) n++; return n; }
+const typeChips = () => `<div class="chips">${TYPES.map(t => `<button class="chip" data-act="gtype" data-v="${t}" aria-pressed="${t === ui.gymType}">${t}</button>`).join('')}</div>`;
+function calHTML(month, cell) {
+  const first = parse(month + '-01'), lead = (first.getDay() + 6) % 7;
+  const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let h = DOW.map(d => `<span class="dow">${d}</span>`).join('') + '<span></span>'.repeat(lead);
+  for (let i = 1; i <= n; i++) h += cell(`${month}-${pad(i)}`, i);
+  return `<div class="cal">${h}</div>`;
+}
+
+// ---------- telas ----------
+const V = {
+  hoje: {
+    shell() {
+      const t = today();
+      return `<div><p class="eyebrow">${fmt(t, { weekday: 'long' })}</p><h1>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>
+        <section class="card" id="ck" aria-label="Check-in na academia"></section>
+        <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
+        <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
+        <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>`;
+    },
+    fill() {
+      const t = today(), g = get('d-' + t).gym, wk = monday(t);
+      const strip = DOW.map((l, i) => { const d = addDays(wk, i);
+        return `<div class="${get('d-' + d).gym ? 'on' : ''} ${d === t ? 'now' : ''}"><u></u>${l}</div>`; }).join('');
+      const wkN = gymCount(d => d >= wk && d <= addDays(wk, 6)), moN = gymCount(d => d.startsWith(t.slice(0, 7)));
+      put('ck', `<div class="ck">${g
+        ? `<div class="stamp ok"><b>Treino<br>feito</b><span>${g.at ? hhmm(g.at) : fmt(t, { day: '2-digit', month: '2-digit' })}</span></div>
+           <div class="ck-side"><h3>${esc(g.t || 'Treino')} registrado</h3><div class="mini"><span><b>${wkN}</b> na semana</span><span><b>${moN}</b> no mês</span></div><button class="undo" data-act="uncheck" data-d="${t}">Desfazer check-in</button></div>`
+        : `<button class="stamp go" data-act="checkin" data-d="${t}"><b>Check-in</b><span>cheguei na academia</span></button>
+           <div class="ck-side"><h3>Qual é o treino?</h3>${typeChips()}</div>`}</div>
+        <div class="strip" aria-label="Treinos desta semana">${strip}</div>`);
+      put('l-today', itemsHTML('d-' + t, 'tasks', 'Nenhuma tarefa para hoje.'));
+      const meals = get('d-' + t).meals || [];
+      put('l-meals', SLOTS.map(([k, l]) => { const xs = meals.filter(m => m.slot === k);
+        return `<p class="${xs.length ? 'has' : ''}"><b>${l}</b><span>${xs.length ? xs.map(m => esc(m.txt)).join(', ') : 'sem registro'}</span></p>`; }).join(''));
+      const goals = get('m-' + t.slice(0, 7)).goals || [];
+      put('g-today', goals.length ? progHTML(goals) + `<ul class="list">${itemsHTML('m-' + t.slice(0, 7), 'goals', '')}</ul>`
+        : '<p class="hint">Você ainda não definiu metas para este mês.</p>');
+    }
+  },
+
+  planner: {
+    shell() {
+      const head = `<div class="head">${seg('pmode', ui.pmode, [['d', 'Dia'], ['w', 'Semana'], ['m', 'Mês']])}`;
+      if (ui.pmode === 'd') return head + dnav(fmt(ui.day, { weekday: 'short', day: 'numeric', month: 'short' })) + `</div>
+        <section class="blk"><h2>Tarefas do dia <span id="p-tag"></span></h2><ul class="list" id="l-day"></ul>${formHTML('d-' + ui.day, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>`;
+      if (ui.pmode === 'w') {
+        const wk = monday(ui.day);
+        const days = DOW.map((_, i) => { const d = addDays(wk, i);
+          return `<section class="wday ${d === today() ? 'now' : ''}"><button data-act="openday" data-d="${d}"><span class="cap">${fmt(d, { weekday: 'long' })}</span><small>${fmt(d, { day: 'numeric', month: 'short' })}</small><i id="w-tag-${d}"></i></button>
+            <ul class="list" id="l-d-${d}"></ul>${formHTML('d-' + d, 'tasks', 'Adicionar em ' + fmt(d, { weekday: 'long' }))}</section>`; }).join('');
+        return head + dnav(`${fmt(wk, { day: 'numeric', month: 'short' })} – ${fmt(addDays(wk, 6), { day: 'numeric', month: 'short' })}`) + `</div>
+          <section class="blk"><h2>Prioridades da semana</h2><ul class="list" id="l-week"></ul>${formHTML('w-' + wk, 'tasks', 'Nova prioridade', { cat: true })}</section>${days}`;
+      }
+      const m = ui.day.slice(0, 7);
+      return head + dnav(fmt(m + '-01', { month: 'long', year: 'numeric' })) + `</div>
+        <section class="blk"><div id="p-cal"></div><div class="legend"><span><i></i>treino</span><span><s></s>tarefas pendentes</span></div></section>
+        <section class="blk"><h2>Prioridades do mês</h2><ul class="list" id="l-month"></ul>${formHTML('m-' + m, 'tasks', 'Nova prioridade', { cat: true })}</section>`;
+    },
+    fill() {
+      const gymTag = d => get('d-' + d).gym ? '<span class="tag">treino</span>' : '';
+      if (ui.pmode === 'd') {
+        put('l-day', itemsHTML('d-' + ui.day, 'tasks', 'Nenhuma tarefa neste dia.'));
+        put('p-tag', gymTag(ui.day));
+      } else if (ui.pmode === 'w') {
+        const wk = monday(ui.day);
+        put('l-week', itemsHTML('w-' + wk, 'tasks', 'Defina o que não pode ficar para depois.'));
+        for (let i = 0; i < 7; i++) { const d = addDays(wk, i);
+          put('l-d-' + d, itemsHTML('d-' + d, 'tasks', 'Livre.')); put('w-tag-' + d, gymTag(d)); }
+      } else {
+        const m = ui.day.slice(0, 7), t = today();
+        put('p-cal', calHTML(m, (d, i) => { const doc = get('d-' + d), open = (doc.tasks || []).filter(x => !x.done).length;
+          return `<button class="${d === t ? 'now' : ''}" data-act="openday" data-d="${d}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}">${i}<em>${doc.gym ? '<i></i>' : ''}${open ? '<s></s>' + open : ''}</em></button>`; }));
+        put('l-month', itemsHTML('m-' + m, 'tasks', 'Nada definido para o mês.'));
+      }
+    }
+  },
+
+  academia: {
+    shell: () => '<div id="gym" style="display:contents"></div>',
+    fill() {
+      const t = today(), wk = monday(t), y = ui.gymMonth.slice(0, 4), sel = ui.gymSel, g = get('d-' + sel).gym;
+      const perMonth = MES.map((_, i) => gymCount(d => d.startsWith(`${y}-${pad(i + 1)}`)));
+      const max = Math.max(1, ...perMonth);
+      put('gym', `<div><p class="eyebrow">Academia</p><h1>Seus treinos</h1></div>
+        <div class="stats"><div class="stat"><b>${gymCount(d => d >= wk && d <= addDays(wk, 6))}</b><span>nesta semana</span></div>
+          <div class="stat"><b>${gymCount(d => d.startsWith(t.slice(0, 7)))}</b><span>neste mês</span></div>
+          <div class="stat"><b>${gymCount(d => d.startsWith(t.slice(0, 4)))}</b><span>em ${t.slice(0, 4)}</span></div></div>
+        <section class="blk head">${dnav(fmt(ui.gymMonth + '-01', { month: 'long', year: 'numeric' }))}
+          ${calHTML(ui.gymMonth, (d, i) => `<button class="${get('d-' + d).gym ? 'gym' : ''} ${d === t ? 'now' : ''} ${d === sel ? 'sel' : ''}" data-act="gsel" data-d="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${d === sel}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}${get('d-' + d).gym ? ', treino feito' : ''}">${i}</button>`)}</section>
+        <section class="card selday"><h3 class="cap" style="display:block">${fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+          ${g ? `<p class="hint">${esc(g.t || 'Treino')}${g.at ? ' às ' + hhmm(g.at) : ''}</p><button class="btn quiet" data-act="uncheck" data-d="${sel}">Remover check-in</button>`
+              : sel > t ? '<p class="hint">Este dia ainda não chegou.</p>'
+              : `${typeChips()}<button class="btn" data-act="checkin" data-d="${sel}">Marcar treino neste dia</button>`}</section>
+        <section class="blk"><h2>Treinos por mês em ${y}</h2><div class="card"><div class="bars">${perMonth.map((n, i) =>
+          `<div class="${n ? 'has' : ''} ${`${y}-${pad(i + 1)}` === t.slice(0, 7) ? 'cur' : ''}">${n || ''}<i style="height:${Math.round(n / max * 78)}%"></i>${MES[i]}</div>`).join('')}</div></div></section>`);
+    }
+  },
+
+  refeicoes: {
+    shell() {
+      const d = ui.mealDay;
+      return `<div class="head"><div><p class="eyebrow">Refeições</p><h1>O que você comeu</h1></div>${dnav(fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }))}<p class="hint" id="meal-count"></p></div>` +
+        SLOTS.map(([k, l]) => `<section class="slot"><h2>${l}</h2><ul class="list" id="l-meal-${k}"></ul>${formHTML('d-' + d, 'meals', 'Adicionar ao ' + l.toLowerCase(), { slot: k })}</section>`).join('');
+    },
+    fill() {
+      const d = ui.mealDay, meals = get('d-' + d).meals || [];
+      put('meal-count', meals.length ? `${meals.length} registro${meals.length > 1 ? 's' : ''} neste dia` : 'Nenhuma refeição registrada neste dia.');
+      for (const [k] of SLOTS) { const xs = meals.filter(m => m.slot === k);
+        put('l-meal-' + k, xs.length ? xs.map(m => `<li><span class="txt">${esc(m.txt)}</span>${m.at && iso(new Date(m.at)) === d ? `<span class="when">${hhmm(m.at)}</span>` : ''}
+          <button class="del" aria-label="Apagar" data-act="del" data-doc="d-${d}" data-field="meals" data-id="${esc(m.id)}">×</button></li>`).join('') : '<li class="empty">Sem registro.</li>'); }
+    }
+  },
+
+  metas: {
+    shell() {
+      const y = ui.gmode === 'y', id = y ? 'y-' + ui.goalYear : 'm-' + ui.goalMonth;
+      return `<div class="head"><div><p class="eyebrow">Metas</p><h1>${y ? 'O que você quer do ano' : 'O foco do mês'}</h1></div>
+        ${seg('gmode', ui.gmode, [['y', 'Ano'], ['m', 'Mês']])}${dnav(y ? ui.goalYear : fmt(ui.goalMonth + '-01', { month: 'long', year: 'numeric' }), false)}</div>
+        <section class="blk"><div id="g-prog"></div><div class="groups" id="l-goals"></div>${formHTML(id, 'goals', y ? 'Nova meta para ' + ui.goalYear : 'Nova meta do mês', { cat: true })}</section>
+        ${y ? `<section class="blk"><h2>Metas mensais de ${ui.goalYear}</h2><div class="rows" id="g-months"></div></section>` : ''}
+        <section class="blk"><h2>Áreas da vida</h2><div class="chips" id="cats"></div>
+          <form class="add" id="addcat"><input type="text" id="in-cat" placeholder="Nova área, como Família" aria-label="Nova área" autocomplete="off" maxlength="30"><button type="submit" aria-label="Criar área">+</button></form></section>`;
+    },
+    fill() {
+      const y = ui.gmode === 'y', id = y ? 'y-' + ui.goalYear : 'm-' + ui.goalMonth;
+      put('g-prog', progHTML(get(id).goals || []));
+      const goals = get(id).goals || [], has = new Set(goals.map(g => g.cat || '')), cats = allCats();
+      const names = [...cats.filter(c => has.has(c)), ...[...has].filter(c => c && !cats.includes(c)), ...(has.has('') ? [''] : [])];
+      put('l-goals', goals.length ? names.map(c => { const gs = goals.filter(g => (g.cat || '') === c);
+        return `<div class="grp"><h3>${c ? esc(c) : 'Sem área'}<small>${gs.filter(g => g.done).length} de ${gs.length}</small></h3><ul class="list">${itemsHTML(id, 'goals', '', g => (g.cat || '') === c, true)}</ul></div>`; }).join('')
+        : `<ul class="list"><li class="empty">${y ? 'Escreva a primeira meta do ano e escolha a área.' : 'Escreva a primeira meta do mês e escolha a área.'}</li></ul>`);
+      put('cats', cats.map(c => CATS.includes(c) ? `<span class="chip fixed">${esc(c)}</span>`
+        : `<button class="chip" data-act="delcat" data-v="${esc(c)}" aria-label="Remover área ${esc(c)}">${esc(c)}<span class="x">×</span></button>`).join(''));
+      if (y) put('g-months', MES.map((_, i) => { const m = `${ui.goalYear}-${pad(i + 1)}`, gs = get('m-' + m).goals || [];
+        return `<button data-act="gomonth" data-m="${m}"><span class="cap">${fmt(m + '-01', { month: 'long' })}</span><small>${gs.length ? gs.filter(g => g.done).length + ' de ' + gs.length : 'sem metas'}</small></button>`; }).join(''));
+    }
+  }
+};
+
+const main = document.getElementById('main');
+function render(top) {
+  main.innerHTML = V[ui.tab].shell();
+  document.querySelectorAll('.tabs a').forEach(a => a.dataset.tab === ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (top) main.scrollTop = 0;
+  fill();
+}
+function fill() {
+  V[ui.tab].fill(); status();
+  const sig = allCats().join('|'); // mantém as listas de áreas em dia sem mexer no campo em uso
+  main.querySelectorAll('select.catsel').forEach(s => { if (s.dataset.sig !== sig && document.activeElement !== s) { const v = s.dataset.sig === undefined ? ui.cat : s.value; s.innerHTML = catOpts(v); s.dataset.sig = sig; } });
+}
+
+// ---------- ações ----------
+const A = {
+  toggle: b => mutate(b.dataset.doc, c => { const it = (c[b.dataset.field] || []).find(x => x.id === b.dataset.id); if (it) it.done = !it.done; }),
+  del: b => mutate(b.dataset.doc, c => { c[b.dataset.field] = (c[b.dataset.field] || []).filter(x => x.id !== b.dataset.id); }),
+  checkin: b => { const d = b.dataset.d; mutate('d-' + d, c => { c.gym = { t: ui.gymType, at: d === today() ? Date.now() : 0 }; }); },
+  uncheck: b => mutate('d-' + b.dataset.d, c => { delete c.gym; }),
+  delcat: b => { if (mutate('cfg', c => { c.cats = (c.cats || []).filter(x => x !== b.dataset.v); })) { if (ui.cat === b.dataset.v) ui.cat = ''; } },
+  gtype: b => { ui.gymType = b.dataset.v; fill(); },
+  gsel: b => { ui.gymSel = b.dataset.d; fill(); },
+  pmode: b => { ui.pmode = b.dataset.v; render(); },
+  gmode: b => { ui.gmode = b.dataset.v; render(); },
+  openday: b => { ui.day = b.dataset.d; ui.pmode = 'd'; render(true); },
+  gomonth: b => { ui.goalMonth = b.dataset.m; ui.gmode = 'm'; render(true); },
+  nav: b => { const n = +b.dataset.n;
+    if (ui.tab === 'planner') ui.day = ui.pmode === 'd' ? addDays(ui.day, n) : ui.pmode === 'w' ? addDays(ui.day, 7 * n) : addMonths(ui.day.slice(0, 7), n) + '-01';
+    else if (ui.tab === 'academia') ui.gymMonth = addMonths(ui.gymMonth, n);
+    else if (ui.tab === 'refeicoes') ui.mealDay = addDays(ui.mealDay, n);
+    else if (ui.gmode === 'y') ui.goalYear = String(+ui.goalYear + n);
+    else ui.goalMonth = addMonths(ui.goalMonth, n);
+    render(); },
+  nav0: () => { const t = today();
+    if (ui.tab === 'planner') ui.day = t; else if (ui.tab === 'academia') { ui.gymMonth = t.slice(0, 7); ui.gymSel = t; } else ui.mealDay = t;
+    render(); }
+};
+main.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && A[b.dataset.act]) A[b.dataset.act](b); });
+main.addEventListener('change', e => { if (e.target.matches('select.catsel')) ui.cat = e.target.value; });
+main.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.closest('form.add'); if (!f) return;
+  if (f.id === 'addcat') {
+    const i = f.querySelector('input'), v = i.value.trim();
+    if (!v) return i.focus();
+    if (allCats().some(c => c.toLowerCase() === v.toLowerCase())) return toast('Essa área já existe.');
+    if (mutate('cfg', c => { (c.cats = c.cats || []).push(v); })) { ui.cat = v; f.reset(); }
+    return;
+  }
+  const inp = f.querySelector('input[type=text]'), txt = inp.value.trim();
+  if (!txt) return inp.focus();
+  const { doc, field, slot } = f.dataset, time = (f.querySelector('input[type=time]') || {}).value || '';
+  const it = { id: rid(), txt };
+  if (field === 'meals') { it.slot = slot; it.at = Date.now(); } else it.done = false;
+  const sel = f.querySelector('select.catsel');
+  if (sel && sel.value) it.cat = sel.value;
+  if (time) it.time = time;
+  if (mutate(doc, c => { (c[field] = c[field] || []).push(it); })) { inp.value = ''; const tm = f.querySelector('input[type=time]'); if (tm) tm.value = ''; inp.focus(); }
+});
+function route() { const h = location.hash.slice(1); const tab = TABS.includes(h) ? h : 'hoje'; const changed = tab !== ui.tab; ui.tab = tab; render(changed); }
+addEventListener('hashchange', route);
+
+// ---------- início ----------
+function start(saved) {
+  if (saved && TABS.includes(saved.tab)) Object.assign(ui, saved);
+  const h = location.hash.slice(1); if (TABS.includes(h)) ui.tab = h;
+  render();
+  connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ui);
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
