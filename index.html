@@ -65,7 +65,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .ro .chk,.ro .stamp.go,.ro #cats .chip{pointer-events:none}
 .band{height:8px;flex:none;background:repeating-linear-gradient(90deg,var(--pink) 0 12px,var(--night) 12px 24px)}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.pet{width:96px;height:88px;object-fit:contain;flex:none}
+.pet{width:96px;height:88px;object-fit:contain;display:block}
+.petl{flex:none;cursor:pointer;border-radius:14px}
 #auth-pet .pet{width:132px;height:120px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 label.btn{display:inline-flex;align-items:center;cursor:pointer}
@@ -252,6 +253,7 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
   </nav>
 </div>
 <div id="toast" role="alert"></div>
+<input type="file" id="stk-file" accept="image/*" hidden>
 
 <script>
 // ---------- utilidades ----------
@@ -469,7 +471,7 @@ const MASCOT = `<svg class="pet" viewBox="0 0 120 110" role="img" aria-label="Ga
   <g transform="translate(4 4) rotate(-18 20 14) scale(.62)"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="#fff"/></g></svg>`;
 function petHTML() {
   let s = null; try { s = localStorage.getItem(STK); } catch {}
-  return s && s.startsWith('data:image/') ? `<img class="pet" src="${s}" alt="Sua figurinha">` : MASCOT;
+  return `<label class="petl" for="stk-file" title="Trocar figurinha">${s && s.startsWith('data:image/') ? `<img class="pet" src="${s}" alt="Sua figurinha. Toque para trocar.">` : MASCOT}</label>`;
 }
 function setSticker(file) {
   if (!file) return;
@@ -525,8 +527,8 @@ const V = {
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
         <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>
-        <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Escolha uma imagem do seu celular para enfeitar o planner. Ela fica só neste aparelho.</p>
-          <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><input type="file" id="stk-file" accept="image/*" hidden><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
+        <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Toque na gatinha, em qualquer tela, para trocar por uma imagem do seu celular. Ela aparece no topo de todas as abas e fica só neste aparelho.</p>
+          <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
     },
     fill() {
       const t = today(), g = get('d-' + t).gym, wk = monday(t);
@@ -592,7 +594,7 @@ const V = {
       const t = today(), wk = monday(t), y = ui.gymMonth.slice(0, 4), sel = ui.gymSel, g = get('d-' + sel).gym;
       const perMonth = MES.map((_, i) => gymCount(d => d.startsWith(`${y}-${pad(i + 1)}`)));
       const max = Math.max(1, ...perMonth);
-      put('gym', `<div><p class="eyebrow">Academia</p><h1>Seus treinos</h1></div>
+      put('gym', `<div class="hero"><div><p class="eyebrow">Academia</p><h1>Seus treinos</h1></div>${petHTML()}</div>
         <div class="stats"><div class="stat"><b>${gymCount(d => d >= wk && d <= addDays(wk, 6))}</b><span>nesta semana</span></div>
           <div class="stat"><b>${gymCount(d => d.startsWith(t.slice(0, 7)))}</b><span>neste mês</span></div>
           <div class="stat"><b>${gymCount(d => d.startsWith(t.slice(0, 4)))}</b><span>em ${t.slice(0, 4)}</span></div></div>
@@ -610,7 +612,7 @@ const V = {
   refeicoes: {
     shell() {
       const d = ui.mealDay;
-      return `<div class="head"><div><p class="eyebrow">Refeições</p><h1>O que você comeu</h1></div>${dnav(fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }))}<p class="hint" id="meal-count"></p></div>` +
+      return `<div class="head"><div class="hero"><div><p class="eyebrow">Refeições</p><h1>O que você comeu</h1></div>${petHTML()}</div>${dnav(fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }))}<p class="hint" id="meal-count"></p></div>` +
         SLOTS.map(([k, l]) => `<section class="slot"><h2>${l}</h2><ul class="list" id="l-meal-${k}"></ul>${formHTML('d-' + d, 'meals', 'Adicionar ao ' + l.toLowerCase(), { slot: k })}</section>`).join('');
     },
     fill() {
@@ -625,7 +627,7 @@ const V = {
   metas: {
     shell() {
       const y = ui.gmode === 'y', id = y ? 'y-' + ui.goalYear : 'm-' + ui.goalMonth;
-      return `<div class="head"><div><p class="eyebrow">Metas</p><h1>${y ? 'O que você quer do ano' : 'O foco do mês'}</h1></div>
+      return `<div class="head"><div class="hero"><div><p class="eyebrow">Metas</p><h1>${y ? 'O que você quer do ano' : 'O foco do mês'}</h1></div>${petHTML()}</div>
         ${seg('gmode', ui.gmode, [['y', 'Ano'], ['m', 'Mês']])}${dnav(y ? ui.goalYear : fmt(ui.goalMonth + '-01', { month: 'long', year: 'numeric' }), false)}</div>
         <section class="blk"><div id="g-prog"></div><div class="groups" id="l-goals"></div>${formHTML(id, 'goals', y ? 'Nova meta para ' + ui.goalYear : 'Nova meta do mês', { cat: true })}</section>
         ${y ? `<section class="blk"><h2>Metas mensais de ${ui.goalYear}</h2><div class="rows" id="g-months"></div></section>` : ''}
@@ -687,7 +689,8 @@ const A = {
     render(); }
 };
 main.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && A[b.dataset.act]) A[b.dataset.act](b); });
-main.addEventListener('change', e => { if (e.target.matches('select.catsel')) ui.cat = e.target.value; else if (e.target.id === 'stk-file') setSticker(e.target.files[0]); });
+main.addEventListener('change', e => { if (e.target.matches('select.catsel')) ui.cat = e.target.value; });
+document.getElementById('stk-file').addEventListener('change', e => { setSticker(e.target.files[0]); e.target.value = ''; });
 main.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.closest('form.add'); if (!f) return;
