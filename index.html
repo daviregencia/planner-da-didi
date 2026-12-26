@@ -67,6 +67,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .pet{width:96px;height:88px;object-fit:contain;display:block}
 .petl{flex:none;cursor:pointer;border-radius:14px}
+.ro .petl{pointer-events:none}
 #auth-pet .pet{width:132px;height:120px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 label.btn{display:inline-flex;align-items:center;cursor:pointer}
@@ -387,7 +388,7 @@ async function firebaseMode() {
     go.disabled = false;
   });
   out.onclick = () => AU.signOut(auth);
-  let unsubs = [], timer, sure = {}, bad = {};
+  let unsubs = [], timer, sure = {}, bad = {}, sentPet = false;
   const sync = () => {
     S.docs = DB[S.view];
     S.mode = bad[S.view] ? 'error' : sure[S.view] ? 'cloud' : 'loading';
@@ -415,6 +416,11 @@ async function firebaseMode() {
       DB[w] = m;
       if (!snap.metadata.fromCache) { sure[w] = true; if (w === S.me) { clearTimeout(timer); S.slow = false; } }
       sync(); fill();
+      if (w === S.me && sure[w]) { // a conta manda: copia para este aparelho, ou sobe a que já estava aqui (uma vez)
+        const f = DB[w].get('fig'); let l = null; try { l = localStorage.getItem(STK); } catch {}
+        if (f && f.img !== (l || '')) { try { f.img ? localStorage.setItem(STK, f.img) : localStorage.removeItem(STK); } catch {} loginPet(); }
+        else if (!f && l && !sentPet && S.view === S.me) { sentPet = true; if (l.length <= 230000) mutate('fig', d => { d.img = l; }); }
+      }
     }, () => { bad[w] = true; sync(); fill(); }));
     sync(); render(true);
   });
@@ -469,19 +475,32 @@ const MASCOT = `<svg class="pet" viewBox="0 0 120 110" role="img" aria-label="Ga
   <circle cx="26" cy="80" r="6" fill="#F2619C" opacity=".65"/><circle cx="94" cy="80" r="6" fill="#F2619C" opacity=".65"/>
   <path d="M56 77h8l-4 5Z" fill="#F2619C"/><path d="M60 82q-5 6-10 2M60 82q5 6 10 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M64 85l2 5 2-5Z" fill="#fff"/>
   <g transform="translate(4 4) rotate(-18 20 14) scale(.62)"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="#fff"/></g></svg>`;
-function petHTML() {
-  let s = null; try { s = localStorage.getItem(STK); } catch {}
+// A figurinha fica na conta (documento 'fig') para aparecer em todos os aparelhos; a cópia local serve à tela de login.
+function sticker(login) {
+  let l = null; try { l = localStorage.getItem(STK); } catch {}
+  const f = S.docs.get('fig'), c = f ? f.img : undefined;
+  if (login) return l;
+  if (S.me && S.view !== S.me) return c || null;
+  return c === undefined ? l : c;
+}
+const loginPet = () => { document.getElementById('auth-pet').innerHTML = petHTML(true); };
+let lastPet = '';
+function petHTML(login) {
+  const s = sticker(login);
   return `<label class="petl" for="stk-file" title="Trocar figurinha">${s && s.startsWith('data:image/') ? `<img class="pet" src="${s}" alt="Sua figurinha. Toque para trocar.">` : MASCOT}</label>`;
 }
 function setSticker(file) {
   if (!file) return;
   const url = URL.createObjectURL(file), img = new Image();
   img.onload = () => {
-    const k = Math.min(1, 360 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    const k = Math.min(1, 264 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    try { localStorage.setItem(STK, c.toDataURL('image/png')); render(); document.getElementById('auth-pet').innerHTML = petHTML(); }
-    catch { toast('Essa imagem é grande demais para guardar. Tente outra menor.'); }
+    const data = c.toDataURL('image/png');
+    if (data.length > 230000) return toast('Essa imagem é pesada demais. Tente outra mais simples.');
+    try { localStorage.setItem(STK, data); } catch {}
+    if (col && S.canWrite) mutate('fig', d => { d.img = data; });
+    render(); loginPet();
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa imagem.'); };
   img.src = url;
@@ -527,7 +546,7 @@ const V = {
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
         <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>
-        <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Toque na gatinha, em qualquer tela, para trocar por uma imagem do seu celular. Ela aparece no topo de todas as abas e fica só neste aparelho.</p>
+        <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Toque na gatinha, em qualquer tela, para trocar por uma imagem do seu celular. Ela aparece no topo das abas e acompanha a sua conta em todos os aparelhos.</p>
           <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
     },
     fill() {
@@ -652,6 +671,7 @@ const V = {
 
 const main = document.getElementById('main');
 function render(top) {
+  lastPet = sticker() || '';
   main.innerHTML = V[ui.tab].shell();
   document.querySelectorAll('.tabs a').forEach(a => a.dataset.tab === ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (top) main.scrollTop = 0;
@@ -659,6 +679,8 @@ function render(top) {
 }
 function fill() {
   V[ui.tab].fill(); status();
+  const pet = sticker() || '';
+  if (pet !== lastPet) { lastPet = pet; main.querySelectorAll('label.petl').forEach(l => { l.outerHTML = petHTML(); }); }
   const sig = allCats().join('|'); // mantém as listas de áreas em dia sem mexer no campo em uso
   main.querySelectorAll('select.catsel').forEach(s => { if (s.dataset.sig !== sig && document.activeElement !== s) { const v = s.dataset.sig === undefined ? ui.cat : s.value; s.innerHTML = catOpts(v); s.dataset.sig = sig; } });
 }
@@ -670,7 +692,7 @@ const A = {
   checkin: b => { const d = b.dataset.d; mutate('d-' + d, c => { c.gym = { t: ui.gymType, at: d === today() ? Date.now() : 0 }; }); },
   uncheck: b => mutate('d-' + b.dataset.d, c => { delete c.gym; }),
   delcat: b => { if (mutate('cfg', c => { c.cats = (c.cats || []).filter(x => x !== b.dataset.v); })) { if (ui.cat === b.dataset.v) ui.cat = ''; } },
-  stkoff: () => { try { localStorage.removeItem(STK); } catch {} render(); document.getElementById('auth-pet').innerHTML = petHTML(); },
+  stkoff: () => { try { localStorage.removeItem(STK); } catch {} if (col && S.canWrite) mutate('fig', d => { d.img = ''; }); render(); loginPet(); },
   gtype: b => { ui.gymType = b.dataset.v; fill(); },
   gsel: b => { ui.gymSel = b.dataset.d; fill(); },
   pmode: b => { ui.pmode = b.dataset.v; render(); },
@@ -718,7 +740,7 @@ addEventListener('hashchange', route);
 function start(saved) {
   if (saved && TABS.includes(saved.tab)) Object.assign(ui, saved);
   const h = location.hash.slice(1); if (TABS.includes(h)) ui.tab = h;
-  document.getElementById('auth-pet').innerHTML = petHTML();
+  loginPet();
   render();
   connect();
 }
