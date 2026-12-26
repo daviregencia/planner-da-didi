@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meu ritmo</title>
-<meta name="claude:search" content="Aplicativo pessoal de rotina para celular. A pessoa faz check-in na academia, registra as refeições do dia, organiza tarefas em um planner diário, semanal e mensal e acompanha metas do ano e do mês separadas por área, como financeiro, trabalho, faculdade e saúde. Tem cinco abas na barra de baixo, calendário de treinos e listas com caixas de marcar. Também serve como agenda, diário alimentar e rastreador de hábitos.">
+<title>Planner da Didi</title>
+<meta name="claude:search" content="Aplicativo pessoal de rotina para celular. A pessoa faz check-in na academia, registra as refeições do dia, organiza tarefas em um planner pessoal com visual roxo, rosa e preto, diário, semanal e mensal e acompanha metas do ano e do mês separadas por área, como financeiro, trabalho, faculdade e saúde. Tem cinco abas na barra de baixo, calendário de treinos e listas com caixas de marcar. Também serve como agenda, diário alimentar e rastreador de hábitos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: uma coluna de celular (máx. 480px), cabeçalho fino, conteúdo que rola, barra de abas embaixo.
-   A ousadia fica no carimbo de check-in; o resto é papel de agenda, calmo. */
+/* Layout: uma coluna de celular (máx. 480px), cabeçalho preto com laço rosa, conteúdo que rola, abas embaixo.
+   Paleta gótico-fofa: preto, roxo, lilás e rosa. Enfeites próprios: laço, corações e brilhos. */
 :root{
-  --bg:#ECEFF3; --surface:#FFFFFF; --ink:#131A2A; --muted:#5A6477; --line:#D6DBE3;
-  --accent:#2743F5; --accent-ink:#FFFFFF; --soft:#E3E8FF; --mark:#FFD23F; --ok:#17895A; --danger:#C2362C;
-  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
-  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F4ECFB; --surface:#FFFFFF; --ink:#1D1325; --muted:#6B5C7B; --line:#E0D0EF;
+  --accent:#7A3EC2; --accent-ink:#FFFFFF; --soft:#EBDDFA; --mark:#FF8FBE; --ok:#E0468A; --danger:#C2362C; --night:#1D1325; --pink:#F2619C;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:14px;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0D111A; --surface:#161C29; --ink:#EEF1F7; --muted:#9AA4B7; --line:#2A3346;
-    --accent:#8394FF; --accent-ink:#0B1020; --soft:#1F2850; --mark:#FFD23F; --ok:#49C690; --danger:#FF8478;
+    --bg:#140E1B; --surface:#21172D; --ink:#F6EEFF; --muted:#AE9DC0; --line:#382A49;
+    --accent:#C39BFF; --accent-ink:#1D1325; --soft:#34224C; --mark:#FF7DB5; --ok:#FF7DB5; --danger:#FF8478; --night:#0C0811; --pink:#FF7DB5;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0D111A; --surface:#161C29; --ink:#EEF1F7; --muted:#9AA4B7; --line:#2A3346;
-  --accent:#8394FF; --accent-ink:#0B1020; --soft:#1F2850; --mark:#FFD23F; --ok:#49C690; --danger:#FF8478;
+  --bg:#140E1B; --surface:#21172D; --ink:#F6EEFF; --muted:#AE9DC0; --line:#382A49;
+    --accent:#C39BFF; --accent-ink:#1D1325; --soft:#34224C; --mark:#FF7DB5; --ok:#FF7DB5; --danger:#FF8478; --night:#0C0811; --pink:#FF7DB5;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+body{background:var(--bg) radial-gradient(var(--line) 1.2px,transparent 1.3px) 0 0/22px 22px;color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -40,6 +40,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #auth{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px;overflow-y:auto}
 #auth[hidden]{display:none}
 #auth .brand{font-size:26px;margin:0}
+#auth .bow{width:96px;height:60px}
+#auth .seg button{height:48px;font-size:16px}
 #auth form{display:flex;flex-direction:column;gap:12px}
 #auth label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
 #auth input{height:50px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;font-size:16px;color:var(--ink)}
@@ -49,21 +51,31 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #auth-msg.ok{color:var(--ok)}
 .alt{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .alt button{color:var(--accent);font-weight:600;font-size:14px;padding:8px 0}
-#out{font-size:13px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:10px;height:32px;padding:0 10px}
+#out{font-size:13px;font-weight:700;color:#fff;border:1px solid #5A4670;border-radius:10px;height:32px;padding:0 10px}
 #out[hidden]{display:none}
 
-.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.brand{font:800 20px/1 var(--display);letter-spacing:-.02em;margin-right:auto}
-.brand i{font-style:normal;color:var(--accent)}
-#status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
-#status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
-#status[data-s="cloud"]::before{background:var(--ok)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--night);color:#fff;border-bottom:3px solid var(--pink)}
+.top svg{width:30px;height:19px;flex:none}
+#who{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+#who[hidden],#robar[hidden]{display:none}
+#who .seg{flex:1}
+#who .seg button{height:34px}
+#robar{margin:0;padding:8px 16px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
+.ro form.add,.ro .del,.ro .undo,.ro .selday .btn,.ro .selday .chips,.ro .ck-side .chips,.ro #cats .x{display:none}
+.ro .chk,.ro .stamp.go,.ro #cats .chip{pointer-events:none}
+.sparkle{color:var(--pink);font-size:14px;letter-spacing:6px;margin:0 0 2px}
+.brand{font:700 18px/1 var(--display);margin-right:auto;white-space:nowrap}
+#status{line-height:1.15}
+.brand i{font-style:normal;color:var(--pink)}
+#status{font-size:12px;color:#D9C7EE;display:flex;align-items:center;gap:6px}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:#8E7BA3}
+#status[data-s="cloud"]::before{background:#FF7DB5}
 #status[data-s="local"]::before{background:var(--mark)}
 #status[data-s="error"]::before{background:var(--danger)}
 
 main{flex:1;overflow-y:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:22px}
 .eyebrow{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-h1{margin:2px 0 0;font:800 34px/1.02 var(--display);letter-spacing:-.03em;text-wrap:balance}
+h1{margin:2px 0 0;font:700 34px/1.02 var(--display);letter-spacing:-.03em;text-wrap:balance}
 h2{margin:0 0 8px;font:700 18px/1.2 var(--display);letter-spacing:-.01em}
 h3{margin:0;font:600 14px/1.2 var(--body)}
 .blk{display:flex;flex-direction:column}
@@ -75,11 +87,11 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
 .ck{display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
 .stamp{width:132px;height:132px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-family:var(--display)}
 .stamp.go{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 6px var(--soft)}
-.stamp.go b{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.stamp.go b{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1}
 .stamp.go span{font:500 12px var(--body);opacity:.9}
 .stamp.go:active{transform:scale(.96)}
 .stamp.ok{color:var(--ok);border:3px solid var(--ok);outline:1.5px dashed var(--ok);outline-offset:-10px;transform:rotate(-9deg);animation:stamp .35s cubic-bezier(.2,1.4,.4,1)}
-.stamp.ok b{font-size:17px;font-weight:800;line-height:1.05;text-transform:uppercase;letter-spacing:.04em}
+.stamp.ok b{font-size:17px;font-weight:700;line-height:1.05;text-transform:uppercase;letter-spacing:.04em}
 .stamp.ok span{font:600 13px var(--body);font-variant-numeric:tabular-nums}
 @keyframes stamp{from{transform:rotate(-9deg) scale(1.5);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.stamp.ok{animation:none}}
@@ -96,7 +108,7 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
 .strip .now u{box-shadow:0 0 0 3px var(--mark)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.stat b{display:block;font:800 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat b{display:block;font:700 28px/1 var(--display);font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted)}
 .mini{display:flex;gap:14px;font-size:13px;color:var(--muted)}
 .mini b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -171,7 +183,7 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
 .wday{display:flex;flex-direction:column;gap:6px}
 .wday>button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 0;font-weight:600}
 .wday>button small{font-weight:500;color:var(--muted);font-size:13px}
-.wday.now>button span{background:var(--mark);color:#131A2A;border-radius:6px;padding:0 6px}
+.wday.now>button span{background:var(--mark);color:#1D1325;border-radius:6px;padding:0 6px}
 .tag{font-size:11px;font-weight:600;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 7px;text-transform:none}
 
 /* Refeições e metas */
@@ -201,24 +213,27 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
 <body>
 <div id="app">
   <header class="top">
-    <span class="brand">meu ritmo<i>.</i></span>
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="#fff"/></svg>
+    <span class="brand">Planner da Didi <i>♥</i></span>
     <span id="status" data-s="loading" role="status">Carregando…</span>
     <button id="out" hidden>Sair</button>
     <claude-share></claude-share>
   </header>
+  <div id="who" hidden>Planner de
+    <div class="seg"><button data-who="didi" aria-pressed="false">Didi</button><button data-who="davi" aria-pressed="false">Davi</button></div>
+  </div>
+  <p id="robar" hidden></p>
   <section id="auth" hidden aria-labelledby="auth-h">
-    <p class="brand">meu ritmo<i>.</i></p>
-    <h1 id="auth-h">Entre para ver sua rotina</h1>
+    <svg class="bow" viewBox="0 0 64 40" aria-hidden="true"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="var(--ink)"/></svg>
+    <p class="brand">Planner da Didi <i>♥</i></p>
+    <h1 id="auth-h">Quem está entrando?</h1>
     <form id="auth-form">
-      <label for="auth-email">E-mail<input type="email" id="auth-email" autocomplete="username" required></label>
+      <div class="seg" id="auth-who"><button type="button" data-p="didi" aria-pressed="true">Didi</button><button type="button" data-p="davi" aria-pressed="false">Davi</button></div>
       <label for="auth-pass">Senha<input type="password" id="auth-pass" autocomplete="current-password" minlength="6" required></label>
       <p id="auth-msg" role="alert"></p>
       <button class="btn" id="auth-go" type="submit">Entrar</button>
     </form>
-    <div class="alt">
-      <button type="button" id="auth-swap">Ainda não tenho conta</button>
-      <button type="button" id="auth-reset">Esqueci minha senha</button>
-    </div>
+    <div class="alt"><button type="button" id="auth-swap">É meu primeiro acesso</button></div>
   </section>
   <main id="main"></main>
   <nav class="tabs" aria-label="Seções">
@@ -262,10 +277,12 @@ const S = { docs: new Map(), mode: 'loading', canWrite: false, slow: false };
 const pending = new Set(), inflight = new Set();
 let col = null;
 const get = id => S.docs.get(id) || {};
+const PEOPLE = { didi: 'Didi', davi: 'Davi' }, DB = { didi: new Map(), davi: new Map() };
+const own = () => S.me ? DB[S.me] : S.docs; // os dados de quem está logado, mesmo olhando o planner do outro
 
 function mutate(id, fn) {
   if (!S.canWrite) {
-    toast(S.mode === 'loading' ? 'Seus dados ainda estão carregando. Tente em instantes.' : 'Não foi possível salvar agora.');
+    toast(S.me && S.view !== S.me ? 'Você só pode alterar o seu planner.' : S.mode === 'loading' ? 'Seus dados ainda estão carregando. Tente em instantes.' : 'Não foi possível salvar agora.');
     return false;
   }
   const c = JSON.parse(JSON.stringify(get(id)));
@@ -290,7 +307,7 @@ function save(id) {
     let retried = false;
     while (pending.has(id)) {
       pending.delete(id);
-      const d = S.docs.get(id);
+      const d = own().get(id);
       try {
         if (d) await col.doc(id).set(d); else await col.doc(id).delete();
         retried = false;
@@ -329,51 +346,68 @@ function applySnap(snap) {
 
 // ---------- fora do Claude (GitHub Pages): login com e-mail e senha no Firebase ----------
 const FB = { apiKey: 'AIzaSyBNQRHiErN6J7BtGwAagQUX57c7A_ckCB4', authDomain: 'calendario-rotinas.firebaseapp.com', projectId: 'calendario-rotinas', appId: '1:1039090142426:web:8123a60e1f3352a7c8a9e3' };
-const AUTH_ERR = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.',
-  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Toque em "Já tenho conta".', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
-  'auth/invalid-email': 'Esse e-mail não parece válido.', 'auth/missing-email': 'Digite seu e-mail primeiro.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
-  'auth/operation-not-allowed': 'O login por e-mail e senha ainda não foi ativado no servidor.', 'auth/network-request-failed': 'Sem conexão. Confira a internet e tente de novo.' };
+const AUTH_ERR = { 'auth/invalid-credential': 'Senha incorreta. Se ainda não criou sua senha, toque em "É meu primeiro acesso".', 'auth/wrong-password': 'Senha incorreta.',
+  'auth/user-not-found': 'Você ainda não criou sua senha. Toque em "É meu primeiro acesso".', 'auth/email-already-in-use': 'Essa senha já foi criada. Toque em "Já criei minha senha".',
+  'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/operation-not-allowed': 'O login ainda não foi ativado no servidor.', 'auth/network-request-failed': 'Sem conexão. Confira a internet e tente de novo.' };
+const mail = who => who + '@planner-da-didi.example.com'; // o Firebase pede formato de e-mail; ninguém recebe mensagem aqui
 async function firebaseMode() {
   const el = id => document.getElementById(id);
-  const box = el('auth'), msg = el('auth-msg'), go = el('auth-go'), out = el('out');
+  const box = el('auth'), msg = el('auth-msg'), go = el('auth-go'), out = el('out'), whoBar = el('who'), ro = el('robar'), app = el('app');
   const say = (t, ok) => { msg.textContent = t; msg.classList.toggle('ok', !!ok); };
-  let signup = false;
+  let signup = false, pick = 'didi';
   box.hidden = false; go.disabled = true; say('Conectando…', true);
   let AU, F, auth, fdb;
   try {
     const B = 'https://www.gstatic.com/firebasejs/10.14.1/';
     let A; [A, AU, F] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]);
-    const app = A.initializeApp(FB, 'meu-ritmo');
-    auth = AU.getAuth(app); fdb = F.getFirestore(app);
+    const fb = A.initializeApp(FB, 'planner-didi');
+    auth = AU.getAuth(fb); fdb = F.getFirestore(fb);
   } catch { say('Não foi possível conectar. Confira a internet e recarregue a página.'); return; }
+  el('auth-who').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; pick = b.dataset.p;
+    el('auth-who').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); say(''); };
   el('auth-swap').onclick = () => { signup = !signup; say('');
-    el('auth-h').textContent = signup ? 'Crie sua conta' : 'Entre para ver sua rotina';
-    go.textContent = signup ? 'Criar conta' : 'Entrar';
-    el('auth-swap').textContent = signup ? 'Já tenho conta' : 'Ainda não tenho conta';
+    el('auth-h').textContent = signup ? 'Crie sua senha' : 'Quem está entrando?';
+    go.textContent = signup ? 'Criar senha e entrar' : 'Entrar';
+    el('auth-swap').textContent = signup ? 'Já criei minha senha' : 'É meu primeiro acesso';
     el('auth-pass').autocomplete = signup ? 'new-password' : 'current-password'; };
-  el('auth-reset').onclick = async () => {
-    try { await AU.sendPasswordResetEmail(auth, el('auth-email').value.trim()); say('Enviamos um link para trocar a senha. Veja seu e-mail.', true); }
-    catch (e) { say(AUTH_ERR[e.code] || 'Não foi possível enviar o link agora.'); } };
   el('auth-form').addEventListener('submit', async e => {
     e.preventDefault(); go.disabled = true; say('');
-    try { await (signup ? AU.createUserWithEmailAndPassword : AU.signInWithEmailAndPassword)(auth, el('auth-email').value.trim(), el('auth-pass').value); }
+    try { await (signup ? AU.createUserWithEmailAndPassword : AU.signInWithEmailAndPassword)(auth, mail(pick), el('auth-pass').value); }
     catch (err) { say(AUTH_ERR[err.code] || 'Não foi possível entrar agora. Tente de novo.'); }
     go.disabled = false;
   });
   out.onclick = () => AU.signOut(auth);
-  let unsub = null, timer;
+  let unsubs = [], timer, sure = {}, bad = {};
+  const sync = () => {
+    S.docs = DB[S.view];
+    S.mode = bad[S.view] ? 'error' : sure[S.view] ? 'cloud' : 'loading';
+    S.canWrite = S.view === S.me && !!sure[S.me] && !bad[S.me];
+    const other = S.view !== S.me;
+    app.classList.toggle('ro', other); ro.hidden = !other;
+    ro.textContent = other ? `Você está vendo o planner de ${PEOPLE[S.view]}. Só ${PEOPLE[S.view]} pode alterar.` : '';
+    whoBar.querySelectorAll('[data-who]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.who === S.view); b.textContent = PEOPLE[b.dataset.who] + (b.dataset.who === S.me ? ' (você)' : ''); });
+  };
+  whoBar.onclick = e => { const b = e.target.closest('[data-who]'); if (!b || b.dataset.who === S.view) return; S.view = b.dataset.who; sync(); render(true); };
   AU.onAuthStateChanged(auth, u => {
-    if (unsub) { unsub(); unsub = null; }
-    clearTimeout(timer); pending.clear();
-    S.docs = new Map(); S.canWrite = false; S.slow = false; S.mode = 'loading';
-    if (!u || u.isAnonymous) { box.hidden = false; out.hidden = true; go.disabled = false; say(''); el('auth-pass').value = ''; fill(); return; }
-    box.hidden = true; out.hidden = false;
-    const base = F.collection(fdb, 'ritmo', u.uid, 'docs');
-    col = { doc: id => ({ set: d => F.setDoc(F.doc(base, id), d), delete: () => F.deleteDoc(F.doc(base, id)) }) };
-    timer = setTimeout(() => { S.slow = true; status(); }, 10000);
-    unsub = F.onSnapshot(base, { includeMetadataChanges: true }, snap => { if (applySnap(snap)) clearTimeout(timer); },
-      () => { clearTimeout(timer); S.slow = false; S.mode = 'error'; S.canWrite = false; status(); });
-    fill();
+    unsubs.forEach(f => f()); unsubs = []; clearTimeout(timer); pending.clear();
+    for (const w in PEOPLE) DB[w] = new Map();
+    sure = {}; bad = {}; S.docs = new Map(); S.canWrite = false; S.slow = false; S.mode = 'loading'; S.me = S.view = null;
+    const me = u && u.email ? u.email.split('@')[0] : '';
+    if (u && !PEOPLE[me]) { AU.signOut(auth); return; }
+    if (!u) { box.hidden = false; out.hidden = true; whoBar.hidden = true; ro.hidden = true; app.classList.remove('ro'); go.disabled = false; say(''); el('auth-pass').value = ''; fill(); return; }
+    S.me = S.view = me; box.hidden = true; out.hidden = false; whoBar.hidden = false;
+    const base = w => F.collection(fdb, 'ritmo', w, 'docs');
+    col = { doc: id => ({ set: d => F.setDoc(F.doc(base(me), id), d), delete: () => F.deleteDoc(F.doc(base(me), id)) }) };
+    timer = setTimeout(() => { if (!sure[S.me]) { S.slow = true; status(); } }, 10000);
+    for (const w in PEOPLE) unsubs.push(F.onSnapshot(base(w), { includeMetadataChanges: true }, snap => {
+      const m = new Map(); snap.docs.forEach(d => m.set(d.id, d.data()));
+      if (w === S.me) for (const id of new Set([...pending, ...inflight])) { const l = DB[w].get(id); if (l) m.set(id, l); else m.delete(id); }
+      DB[w] = m;
+      if (!snap.metadata.fromCache) { sure[w] = true; if (w === S.me) { clearTimeout(timer); S.slow = false; } }
+      sync(); fill();
+    }, () => { bad[w] = true; sync(); fill(); }));
+    sync(); render(true);
   });
 }
 
@@ -396,7 +430,7 @@ async function connect() {
 function status() {
   const e = document.getElementById('status');
   e.dataset.s = S.mode;
-  e.textContent = S.mode === 'cloud' ? 'Salvo na sua conta'
+  e.textContent = S.me && S.view !== S.me ? 'Só leitura' : S.mode === 'cloud' ? 'Salvo na sua conta'
     : S.mode === 'local' ? 'Salvo só neste aparelho'
     : S.mode === 'error' ? 'Sem acesso aos dados'
     : S.slow ? 'Ainda não deu para carregar' : 'Carregando…';
@@ -451,7 +485,7 @@ const V = {
   hoje: {
     shell() {
       const t = today();
-      return `<div><p class="eyebrow">${fmt(t, { weekday: 'long' })}</p><h1>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>
+      return `<div><p class="sparkle" aria-hidden="true">✦♥✦</p><p class="eyebrow">${fmt(t, { weekday: 'long' })}</p><h1>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>
         <section class="card" id="ck" aria-label="Check-in na academia"></section>
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
