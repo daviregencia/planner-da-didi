@@ -386,6 +386,10 @@ async function firebaseMode() {
     const fb = A.initializeApp(FB, 'planner-didi');
     auth = AU.getAuth(fb); fdb = F.getFirestore(fb);
   } catch { say('Não foi possível conectar. Confira a internet e recarregue a página.'); return; }
+  // Figurinha da tela de login: fica num documento que qualquer visitante lê, para aparecer antes de entrar.
+  const capaRef = F.doc(fdb, 'ritmo-capa', 'login'); let capa;
+  F.getDoc(capaRef).then(d => { capa = d.exists() ? (d.data().img || '') : '';
+    if (capa) { try { localStorage.setItem(STK + '-login', capa); } catch {} if (!S.me) loginPet(); } }).catch(() => {});
   el('auth-who').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; pick = b.dataset.p;
     el('auth-who').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); say(''); };
   el('auth-swap').onclick = () => { signup = !signup; say('');
@@ -432,6 +436,10 @@ async function firebaseMode() {
         const f = DB[w].get('fig'); let l = null; try { l = localStorage.getItem(STK); } catch {}
         if (f && f.img !== (l || '')) { try { f.img ? localStorage.setItem(STK, f.img) : localStorage.removeItem(STK); } catch {} loginPet(); }
         else if (!f && l && !sentPet && S.view === S.me) { sentPet = true; if (l.length <= 230000) mutate('fig', d => { d.img = l; }); }
+      }
+      if (capa !== undefined && sure.didi && sure.davi) { // mantém a capa igual à figurinha da Didi (ou à do Davi, se ela não tiver)
+        const want = (DB.didi.get('fig') || {}).img || (DB.davi.get('fig') || {}).img || '';
+        if (want !== capa && want.length <= 230000) { capa = want; F.setDoc(capaRef, { img: want }).catch(() => {}); }
       }
       if (S.view === S.me && sure[S.me]) { const r = sticker(); try { r ? localStorage.setItem(STK + '-login', r) : localStorage.removeItem(STK + '-login'); } catch {} loginPet(); }
     }, () => { bad[w] = true; sync(); fill(); }));
