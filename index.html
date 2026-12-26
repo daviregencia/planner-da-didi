@@ -71,7 +71,9 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #robar{margin:0;padding:8px 16px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
 .ro form.add,.ro .del,.ro .undo,.ro .selday .btn,.ro .selday .chips,.ro .ck-side .chips,.ro #cats .x{display:none}
 .ro .chk,.ro .stamp.go,.ro #cats .chip{pointer-events:none}
-.inst{display:none}
+.inst,.iosh{display:none}
+.ios .iosh{display:block}
+#auth .iosh{background:var(--soft);border-radius:12px;padding:12px 14px;color:var(--ink)}
 .can-install .inst{display:flex}
 #auth .inst{align-self:stretch;justify-content:center;align-items:center}
 .band{height:8px;flex:none;background:repeating-linear-gradient(90deg,var(--pink) 0 12px,var(--night) 12px 24px)}
@@ -255,6 +257,7 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
     </form>
     <div class="alt"><button type="button" id="auth-swap">É meu primeiro acesso</button></div>
     <button type="button" class="btn quiet inst" data-install>Instalar o aplicativo</button>
+    <p class="hint iosh"><b>Instalar no iPhone:</b> toque no botão Compartilhar do Safari (o quadrado com a seta para cima), role a lista e escolha "Adicionar à Tela de Início".</p>
   </section>
   <main id="main"></main>
   <nav class="tabs" aria-label="Seções">
@@ -572,6 +575,7 @@ const V = {
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
         <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>
+        <section class="blk iosh"><h2>Instalar no iPhone</h2><p class="hint">Toque no botão Compartilhar do Safari (o quadrado com a seta para cima), role a lista e escolha "Adicionar à Tela de Início". Se a opção não aparecer, abra este endereço direto no Safari, e não por dentro de outro aplicativo.</p></section>
         <section class="blk inst"><h2>Aplicativo</h2><p class="hint">Instale o planner na tela inicial para abrir como um aplicativo.</p><div class="row"><button class="btn" data-install>Instalar o aplicativo</button></div></section>
         <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Toque na gatinha, em qualquer tela, para trocar por uma imagem do seu celular. Ela aparece no topo das abas e acompanha a sua conta em todos os aparelhos.</p>
           <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
@@ -768,6 +772,9 @@ if (!window.claude && location.protocol === 'https:' || location.hostname === 'l
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let ask = null;
   const app = document.getElementById('app');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (ios && !installed) app.classList.add('ios'); // no iPhone não existe botão de instalar: mostra o caminho
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; app.classList.add('can-install'); });
   addEventListener('appinstalled', () => { ask = null; app.classList.remove('can-install'); });
   document.addEventListener('click', async e => {
