@@ -63,6 +63,12 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #robar{margin:0;padding:8px 16px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600}
 .ro form.add,.ro .del,.ro .undo,.ro .selday .btn,.ro .selday .chips,.ro .ck-side .chips,.ro #cats .x{display:none}
 .ro .chk,.ro .stamp.go,.ro #cats .chip{pointer-events:none}
+.band{height:8px;flex:none;background:repeating-linear-gradient(90deg,var(--pink) 0 12px,var(--night) 12px 24px)}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.pet{width:96px;height:88px;object-fit:contain;flex:none}
+#auth-pet .pet{width:132px;height:120px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .sparkle{color:var(--pink);font-size:14px;letter-spacing:6px;margin:0 0 2px}
 .brand{font:700 18px/1 var(--display);margin-right:auto;white-space:nowrap}
 #status{line-height:1.15}
@@ -219,12 +225,13 @@ h3{margin:0;font:600 14px/1.2 var(--body)}
     <button id="out" hidden>Sair</button>
     <claude-share></claude-share>
   </header>
+  <div class="band" aria-hidden="true"></div>
   <div id="who" hidden>Planner de
     <div class="seg"><button data-who="didi" aria-pressed="false">Didi</button><button data-who="davi" aria-pressed="false">Davi</button></div>
   </div>
   <p id="robar" hidden></p>
   <section id="auth" hidden aria-labelledby="auth-h">
-    <svg class="bow" viewBox="0 0 64 40" aria-hidden="true"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="var(--ink)"/></svg>
+    <div id="auth-pet"></div>
     <p class="brand">Planner da Didi <i>♥</i></p>
     <h1 id="auth-h">Quem está entrando?</h1>
     <form id="auth-form">
@@ -449,6 +456,34 @@ const ui = { cat: '', tab: 'hoje', pmode: 'd', day: today(), mealDay: today(), g
   gymType: TYPES[0], gmode: 'y', goalYear: today() < '2027' ? '2027' : today().slice(0, 4), goalMonth: today() < '2027' ? '2027-01' : today().slice(0, 7) };
 
 // ---------- peças ----------
+// Mascote própria do planner: gatinha preta de laço rosa. Pode ser trocada por uma imagem do aparelho.
+const STK = 'planner-didi-figurinha';
+const MASCOT = `<svg class="pet" viewBox="0 0 120 110" role="img" aria-label="Gatinha preta de laço rosa">
+  <path d="M20 56 14 8l40 24Z" fill="#1D1325" stroke="#C39BFF" stroke-width="2" stroke-linejoin="round"/><path d="M100 56 106 8 66 32Z" fill="#1D1325" stroke="#C39BFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 40 21 19l17 11Z" fill="#F2619C"/><path d="M96 40 99 19 82 30Z" fill="#F2619C"/>
+  <ellipse cx="60" cy="64" rx="47" ry="40" fill="#1D1325" stroke="#C39BFF" stroke-width="2"/>
+  <ellipse cx="41" cy="62" rx="10" ry="12" fill="#fff"/><ellipse cx="79" cy="62" rx="10" ry="12" fill="#fff"/>
+  <circle cx="43" cy="64" r="6" fill="#7A3EC2"/><circle cx="81" cy="64" r="6" fill="#7A3EC2"/><circle cx="45" cy="61" r="2" fill="#fff"/><circle cx="83" cy="61" r="2" fill="#fff"/>
+  <circle cx="26" cy="80" r="6" fill="#F2619C" opacity=".65"/><circle cx="94" cy="80" r="6" fill="#F2619C" opacity=".65"/>
+  <path d="M56 77h8l-4 5Z" fill="#F2619C"/><path d="M60 82q-5 6-10 2M60 82q5 6 10 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M64 85l2 5 2-5Z" fill="#fff"/>
+  <g transform="translate(4 4) rotate(-18 20 14) scale(.62)"><path d="M32 20C24 6 8 2 4 8c-4 7 0 20 4 24 6 5 18-4 24-12Zm0 0c8-14 24-18 28-12 4 7 0 20-4 24-6 5-18-4-24-12Z" fill="#F2619C"/><circle cx="32" cy="20" r="6.5" fill="#fff"/></g></svg>`;
+function petHTML() {
+  let s = null; try { s = localStorage.getItem(STK); } catch {}
+  return s && s.startsWith('data:image/') ? `<img class="pet" src="${s}" alt="Sua figurinha">` : MASCOT;
+}
+function setSticker(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 360 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    try { localStorage.setItem(STK, c.toDataURL('image/png')); render(); document.getElementById('auth-pet').innerHTML = petHTML(); }
+    catch { toast('Essa imagem é grande demais para guardar. Tente outra menor.'); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Não consegui abrir essa imagem.'); };
+  img.src = url;
+}
 function itemsHTML(id, field, empty, filter, noTag) {
   let arr = (get(id)[field] || []).slice();
   if (filter) arr = arr.filter(filter);
@@ -485,11 +520,13 @@ const V = {
   hoje: {
     shell() {
       const t = today();
-      return `<div><p class="sparkle" aria-hidden="true">✦♥✦</p><p class="eyebrow">${fmt(t, { weekday: 'long' })}</p><h1>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>
+      return `<div class="hero"><div><p class="sparkle" aria-hidden="true">✦♥✦</p><p class="eyebrow">${fmt(t, { weekday: 'long' })}</p><h1>${fmt(t, { day: 'numeric', month: 'long' })}</h1></div>${petHTML()}</div>
         <section class="card" id="ck" aria-label="Check-in na academia"></section>
         <section class="blk"><h2>Tarefas de hoje</h2><ul class="list" id="l-today"></ul>${formHTML('d-' + t, 'tasks', 'Nova tarefa', { time: true, cat: true })}</section>
         <section class="blk"><h2>Refeições de hoje</h2><div class="sum" id="l-meals"></div><a class="link" href="#refeicoes">Registrar refeição</a></section>
-        <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>`;
+        <section class="blk"><h2>Metas de ${fmt(t, { month: 'long' })}</h2><div id="g-today"></div><a class="link" href="#metas">Abrir metas</a></section>
+        <section class="blk"><h2>Figurinha do topo</h2><p class="hint">Escolha uma imagem do seu celular para enfeitar o planner. Ela fica só neste aparelho.</p>
+          <div class="row"><label class="btn quiet" for="stk-file">Escolher imagem</label><input type="file" id="stk-file" accept="image/*" hidden><button class="btn quiet" data-act="stkoff">Usar a gatinha</button></div></section>`;
     },
     fill() {
       const t = today(), g = get('d-' + t).gym, wk = monday(t);
@@ -631,6 +668,7 @@ const A = {
   checkin: b => { const d = b.dataset.d; mutate('d-' + d, c => { c.gym = { t: ui.gymType, at: d === today() ? Date.now() : 0 }; }); },
   uncheck: b => mutate('d-' + b.dataset.d, c => { delete c.gym; }),
   delcat: b => { if (mutate('cfg', c => { c.cats = (c.cats || []).filter(x => x !== b.dataset.v); })) { if (ui.cat === b.dataset.v) ui.cat = ''; } },
+  stkoff: () => { try { localStorage.removeItem(STK); } catch {} render(); document.getElementById('auth-pet').innerHTML = petHTML(); },
   gtype: b => { ui.gymType = b.dataset.v; fill(); },
   gsel: b => { ui.gymSel = b.dataset.d; fill(); },
   pmode: b => { ui.pmode = b.dataset.v; render(); },
@@ -649,7 +687,7 @@ const A = {
     render(); }
 };
 main.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && A[b.dataset.act]) A[b.dataset.act](b); });
-main.addEventListener('change', e => { if (e.target.matches('select.catsel')) ui.cat = e.target.value; });
+main.addEventListener('change', e => { if (e.target.matches('select.catsel')) ui.cat = e.target.value; else if (e.target.id === 'stk-file') setSticker(e.target.files[0]); });
 main.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.closest('form.add'); if (!f) return;
@@ -677,6 +715,7 @@ addEventListener('hashchange', route);
 function start(saved) {
   if (saved && TABS.includes(saved.tab)) Object.assign(ui, saved);
   const h = location.hash.slice(1); if (TABS.includes(h)) ui.tab = h;
+  document.getElementById('auth-pet').innerHTML = petHTML();
   render();
   connect();
 }
